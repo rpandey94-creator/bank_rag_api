@@ -1,7 +1,7 @@
 """Compare retrievers, and optionally test refusals.
 python evaluate.py --keyword-only | python evaluate.py | python evaluate.py --refusals"""
 import json, sys
-from src.retrieval import hybrid_search, keyword_search, vector_search
+from src.retrieval import hybrid_search, keyword_search, reranked_search, vector_search
 
 def score(search, questions, k=5):
     ranks = []
@@ -22,7 +22,8 @@ def main():
     questions = json.load(open("eval/questions.json"))
     methods = {"Keyword (BM25)": keyword_search}
     if "--keyword-only" not in sys.argv:
-        methods.update({"Vector": vector_search, "Hybrid (RRF)": hybrid_search})
+        methods.update({"Vector": vector_search, "Hybrid (RRF)": hybrid_search,
+                        "Hybrid + rerank": reranked_search})
     for name, search in methods.items():
         h1, h5, mrr = score(search, questions)
         print(f"{name:16} hit@1={h1:.2f}  hit@5={h5:.2f}  MRR@5={mrr:.2f}")

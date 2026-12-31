@@ -37,3 +37,19 @@ def reciprocal_rank_fusion(result_lists, k=5, c=60):
 
 def hybrid_search(query, k=5):
     return reciprocal_rank_fusion([vector_search(query), keyword_search(query)], k)
+
+RERANK_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+
+@lru_cache(maxsize=1)
+def reranker():
+    from sentence_transformers import CrossEncoder
+    return CrossEncoder(RERANK_MODEL)
+
+def reranked_search(query, k=5, pool=20):
+    """Fuse a wider pool, then let a cross-encoder read each (question, chunk) pair and reorder."""
+    candidates = reciprocal_rank_fusion([vector_search(query, pool), keyword_search(query, pool)], pool)
+    if not candidates:
+        return []
+    scores = reranker().predict([(query, c["text"]) for c in candidates])
+    order = sorted(range(len(candidates)), key=lambda i: -scores[i])
+    return [candidates[i] for i in order[:k]]

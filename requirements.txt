@@ -4,3 +4,6 @@ chromadb
 sentence-transformers
 requests
 pytest
+fastapi
+uvicorn
+httpx

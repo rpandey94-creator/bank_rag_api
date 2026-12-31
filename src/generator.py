@@ -1,8 +1,10 @@
 """Answer with a local Llama 3, citing pages. Run: python -m src.generator"""
+import os
+
 import requests
 from src.retrieval import hybrid_search
 
-URL = "http://localhost:11434/api/generate"
+URL = os.getenv("OLLAMA_URL", "http://localhost:11434/api/generate")
 REFUSAL = "I cannot answer this based on the provided policy."
 
 def build_prompt(question, chunks):
