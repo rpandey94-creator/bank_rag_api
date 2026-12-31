@@ -6,7 +6,7 @@ so questions are not sent to a cloud LLM.
 1. The PDF is split into overlapping, page-tagged chunks.
 2. **Keyword search** (BM25) and **vector search** (all-MiniLM-L6-v2 + ChromaDB) each rank the chunks.
 3. **Reciprocal rank fusion** combines the two rankings.
-4. Llama 3 answers from the top 5 chunks, cites pages, and is instructed to decline if the answer is missing.
+4. A cross-encoder reranks the top 20 fused results, and Llama 3 answers from the best 5, citing pages and declining if the answer is missing.
 
 ## Evaluation
 25 hand-written questions with expected pages, including plain-language paraphrases.
@@ -14,10 +14,13 @@ so questions are not sent to a cloud LLM.
 | Retriever | hit@1 | hit@5 | MRR@5 |
 |---|---|---|---|
 | Keyword (BM25) | 0.60 | 0.84 | 0.69 |
-| Vector | _run `python evaluate.py`_ | | |
-| Hybrid (RRF) | _run `python evaluate.py`_ | | |
+| Vector | 0.48 | 0.84 | 0.60 |
+| Hybrid (RRF) | 0.60 | 1.00 | 0.72 |
+| **Hybrid + rerank** | **0.84** | **1.00** | **0.90** |
 
-A small, hand-labelled set: treat results as indicative. Page hits measure retrieval, not answer correctness.
+**Findings:** Hybrid search brought the right page into the top 5 for every question, but not always first. Reranking raised hit@1 from 0.60 to 0.84. The trade-off is extra computation per query, not yet measured.
+
+This is a small, hand-labelled set, so treat results as indicative. Page hits measure retrieval, not answer correctness.
 
 ## API
 
