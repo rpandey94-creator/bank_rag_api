@@ -1,46 +1,39 @@
-import os
-from langchain_community.document_loaders import PyPDFLoader
-from langchain_text_splitters import RecursiveCharacterTextSplitter
-from langchain_huggingface import HuggingFaceEmbeddings
-from langchain_chroma import Chroma
-from langchain_community.retrievers import BM25Retriever
+"""Keyword, vector and hybrid (reciprocal rank fusion) retrieval."""
+import re
+from functools import lru_cache
+from rank_bm25 import BM25Okapi
+from src.ingestion import COLLECTION, DB_DIR, embedder, load_chunks
 
-def get_hybrid_context(user_query: str, pdf_path: str, db_directory: str):
-    print(f"Executing Custom Hybrid Search for: '{user_query}'...\n")
-    
-    # --- 1. THE SEMANTIC SEARCH (ChromaDB) ---
-    embedding_model = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
-    vector_db = Chroma(persist_directory=db_directory, embedding_function=embedding_model)
-    semantic_docs = vector_db.similarity_search(user_query, k=5)
-    
-    # --- 2. THE LEXICAL SEARCH (BM25) ---
-    loader = PyPDFLoader(pdf_path)
-    docs = loader.load()
-    text_splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200)
-    chunks = text_splitter.split_documents(docs)
-    
-    lexical_retriever = BM25Retriever.from_documents(chunks)
-    lexical_retriever.k = 5
-    lexical_docs = lexical_retriever.invoke(user_query)
-    
-    # --- 3. CUSTOM ENSEMBLE MERGER ---
-    unique_docs = {}
-    for doc in (semantic_docs + lexical_docs):
-        if doc.page_content not in unique_docs:
-            unique_docs[doc.page_content] = doc.page_content
-    
-    # --- 4. FORMAT OUTPUT ---
-    context = ""
-    for i, content in enumerate(unique_docs.values()):
-        context += f"\n--- Source {i+1} ---\n{content}\n"
-            
-    return context
+def tokenize(text):
+    return re.findall(r"[a-z0-9]+", text.lower())
 
-if __name__ == "__main__":
-    DB_DIR = "vector_db"
-    PDF_FILE = "data/rbi_kyc_master.pdf"
-    
-    QUESTION = input("Enter your query: ")
-    
-    found_text = get_hybrid_context(QUESTION, PDF_FILE, DB_DIR)
-    print(found_text)
+@lru_cache(maxsize=1)
+def bm25_index():
+    return BM25Okapi([tokenize(c["text"]) for c in load_chunks()])
+
+def keyword_search(query, k=10):
+    scores = bm25_index().get_scores(tokenize(query))
+    order = sorted(range(len(scores)), key=lambda i: -scores[i])[:k]
+    return [load_chunks()[i] for i in order if scores[i] > 0]
+
+@lru_cache(maxsize=1)
+def vector_store():
+    import chromadb
+    return chromadb.PersistentClient(path=DB_DIR).get_collection(COLLECTION)
+
+def vector_search(query, k=10):
+    found = vector_store().query(query_embeddings=embedder().encode([query]).tolist(), n_results=k)
+    by_id = {c["id"]: c for c in load_chunks()}
+    return [by_id[i] for i in found["ids"][0]]
+
+def reciprocal_rank_fusion(result_lists, k=5, c=60):
+    """Each list adds 1 / (c + rank) to a chunk's score, so agreement ranks higher."""
+    scores, chunks = {}, {}
+    for results in result_lists:
+        for rank, chunk in enumerate(results, start=1):
+            chunks[chunk["id"]] = chunk
+            scores[chunk["id"]] = scores.get(chunk["id"], 0) + 1 / (c + rank)
+    return [chunks[i] for i in sorted(scores, key=lambda i: -scores[i])[:k]]
+
+def hybrid_search(query, k=5):
+    return reciprocal_rank_fusion([vector_search(query), keyword_search(query)], k)

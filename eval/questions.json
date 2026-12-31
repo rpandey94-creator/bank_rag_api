@@ -1,0 +1,154 @@
+[
+ {
+  "question": "How often must KYC be updated for medium risk customers?",
+  "pages": [
+   39
+  ]
+ },
+ {
+  "question": "What is the periodic updation frequency for high-risk customers?",
+  "pages": [
+   39
+  ]
+ },
+ {
+  "question": "What is a Small Account?",
+  "pages": [
+   10,
+   32
+  ]
+ },
+ {
+  "question": "What is the yearly credit limit in a small account?",
+  "pages": [
+   32
+  ]
+ },
+ {
+  "question": "What does V-CIP mean?",
+  "pages": [
+   13
+  ]
+ },
+ {
+  "question": "Who is the beneficial owner when the customer is a company?",
+  "pages": [
+   5
+  ]
+ },
+ {
+  "question": "Who is a Principal Officer?",
+  "pages": [
+   9
+  ]
+ },
+ {
+  "question": "Who can be the Designated Director?",
+  "pages": [
+   7,
+   8
+  ]
+ },
+ {
+  "question": "What conditions apply to accounts of politically exposed persons?",
+  "pages": [
+   46
+  ]
+ },
+ {
+  "question": "For how long must transaction records be preserved?",
+  "pages": [
+   49
+  ]
+ },
+ {
+  "question": "What is the Central KYC Records Registry?",
+  "pages": [
+   7
+  ]
+ },
+ {
+  "question": "How long can an account opened with OTP based e-KYC remain without further identification?",
+  "pages": [
+   27
+  ]
+ },
+ {
+  "question": "What are money mules?",
+  "pages": [
+   60
+  ]
+ },
+ {
+  "question": "What must happen when a minor account holder becomes an adult?",
+  "pages": [
+   41
+  ]
+ },
+ {
+  "question": "On what parameters is customer risk categorisation based?",
+  "pages": [
+   21
+  ]
+ },
+ {
+  "question": "Can a bank open an account in a fictitious or benami name?",
+  "pages": [
+   19
+  ]
+ },
+ {
+  "question": "What is a Unique Customer Identification Code?",
+  "pages": [
+   61
+  ]
+ },
+ {
+  "question": "From what amount must PAN be verified for third party product transactions?",
+  "pages": [
+   68
+  ]
+ },
+ {
+  "question": "What policy is needed for cross-border correspondent banking?",
+  "pages": [
+   62
+  ]
+ },
+ {
+  "question": "What is Digital KYC?",
+  "pages": [
+   7
+  ]
+ },
+ {
+  "question": "Someone wants to open a bank account without any official ID papers. What is allowed?",
+  "pages": [
+   32
+  ]
+ },
+ {
+  "question": "How soon does a customer considered dangerous have to refresh their details?",
+  "pages": [
+   39
+  ]
+ },
+ {
+  "question": "Can a lender verify me over a live video call?",
+  "pages": [
+   13
+  ]
+ },
+ {
+  "question": "How do banks stop fraudsters using other people's accounts to move stolen cash?",
+  "pages": [
+   60
+  ]
+ },
+ {
+  "question": "What happens to a child's account once they grow up?",
+  "pages": [
+   41
+  ]
+ }
+]

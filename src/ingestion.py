@@ -1,37 +1,36 @@
-import os
-from langchain_community.document_loaders import PyPDFLoader
-from langchain_text_splitters import RecursiveCharacterTextSplitter
-from langchain_huggingface import HuggingFaceEmbeddings
-from langchain_chroma import Chroma
+"""Read the PDF into page-tagged chunks and build the vector index. Run: python -m src.ingestion"""
+from functools import lru_cache
+from pypdf import PdfReader
 
-def build_vector_database(pdf_path: str, persist_directory: str):
-    print(f"1. Loading PDF from {pdf_path}...")
-    loader = PyPDFLoader(pdf_path)
-    documents = loader.load()
-    
-    print("2. Splitting text into chunks...")
-    text_splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200)
-    chunks = text_splitter.split_documents(documents)
-    print(f"Created {len(chunks)} text chunks.")
+PDF_FILE, DB_DIR, COLLECTION = "data/rbi_kyc_master.pdf", "vector_db", "kyc"
+EMBED_MODEL = "all-MiniLM-L6-v2"
 
-    print("3. Downloading Open-Source Embedding Model...")
-    embedding_model = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
+@lru_cache(maxsize=1)
+def load_chunks(pdf_path=PDF_FILE, size=1000, overlap=200):
+    chunks = []
+    for page_no, page in enumerate(PdfReader(pdf_path).pages, start=1):
+        text = " ".join((page.extract_text() or "").split())
+        for start in range(0, len(text), size - overlap):
+            chunks.append({"id": f"p{page_no}-{start}", "page": page_no, "text": text[start:start + size]})
+            if start + size >= len(text):
+                break
+    return tuple(chunks)
 
-    print("4. Generating Vectors and Saving to ChromaDB...")
-    vector_db = Chroma.from_documents(
-        documents=chunks, 
-        embedding=embedding_model, 
-        persist_directory=persist_directory
-    )
-    
-    print(f"\nSuccess! Vector database saved locally at: {persist_directory}")
-    return vector_db
+@lru_cache(maxsize=1)
+def embedder():
+    from sentence_transformers import SentenceTransformer
+    return SentenceTransformer(EMBED_MODEL)
+
+def build_vector_database():
+    import chromadb
+    client = chromadb.PersistentClient(path=DB_DIR)
+    if COLLECTION in [getattr(c, "name", c) for c in client.list_collections()]:
+        client.delete_collection(COLLECTION)   # rebuild cleanly, no duplicate vectors
+    store = client.create_collection(COLLECTION, metadata={"hnsw:space": "cosine"})
+    chunks = load_chunks()
+    store.add(ids=[c["id"] for c in chunks], documents=[c["text"] for c in chunks],
+              embeddings=embedder().encode([c["text"] for c in chunks]).tolist())
+    print(f"Indexed {len(chunks)} chunks.")
 
 if __name__ == "__main__":
-    PDF_FILE = "data/rbi_kyc_master.pdf"
-    DB_DIR = "vector_db"
-    
-    if os.path.exists(PDF_FILE):
-        build_vector_database(PDF_FILE, DB_DIR)
-    else:
-        print(f"Error: Could not find {PDF_FILE}. Did you put the PDF in the 'data' folder?")
+    build_vector_database()

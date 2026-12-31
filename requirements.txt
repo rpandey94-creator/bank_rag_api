@@ -1,9 +1,6 @@
-fastapi
-uvicorn
-pydantic
-langchain
-langchain-community
+pypdf
+rank_bm25
 chromadb
 sentence-transformers
-PyPDF2
 requests
+pytest
